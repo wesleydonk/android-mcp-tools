@@ -362,17 +362,6 @@ fun main() {
 
 ---
 
-## Project status
-
-This library is in active development. Planned next steps:
-
-- [x] Unit tests for `McpServerConfig`, `McpServerRunner`, and `LogcatTool` using `ChannelTransport` (the SDK's in-memory transport) from `io.modelcontextprotocol:kotlin-sdk-testing`
-- [ ] Android instrumented smoke test (start `McpService`, verify `/mcp` endpoint via adb)
-- [ ] Publish `:mcp-android` and `:mcp-jvm` to GitHub Packages or Maven Central
-- [ ] Additional built-in tools (`SharedPreferencesTool`, `NetworkInspectorTool`)
-
----
-
 ## License
 
 Apache 2.0 — see [LICENSE](LICENSE).
