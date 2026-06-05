@@ -1,11 +1,11 @@
 package dev.wesleydonk.mcp.tools
 
-import io.modelcontextprotocol.kotlin.sdk.CallToolResult
-import io.modelcontextprotocol.kotlin.sdk.TextContent
 import io.modelcontextprotocol.kotlin.sdk.server.Server
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.intOrNull
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
+import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
 
 class LogcatTool : McpTool {
 
@@ -19,12 +19,12 @@ class LogcatTool : McpTool {
             name = "logcat_tail",
             description = "Returns last N lines from logcat. Supports optional tag and log level filters. Max 2000 lines.",
         ) { request ->
-            val lines = request.params.arguments
+            val lines = request.arguments
                 ?.get("lines")?.jsonPrimitive?.intOrNull
                 ?.coerceIn(1, 2000)
                 ?: 100
-            val tag = request.params.arguments?.get("tag")?.jsonPrimitive?.contentOrNull
-            val level = request.params.arguments?.get("level")?.jsonPrimitive?.contentOrNull
+            val tag = request.arguments?.get("tag")?.jsonPrimitive?.contentOrNull
+            val level = request.arguments?.get("level")?.jsonPrimitive?.contentOrNull
 
             val command = buildList {
                 add("logcat")

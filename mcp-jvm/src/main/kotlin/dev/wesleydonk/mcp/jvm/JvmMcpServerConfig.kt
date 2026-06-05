@@ -2,8 +2,8 @@ package dev.wesleydonk.mcp.jvm
 
 import dev.wesleydonk.mcp.server.McpServerConfig
 import dev.wesleydonk.mcp.tools.McpTool
-import io.modelcontextprotocol.kotlin.sdk.CallToolRequest
-import io.modelcontextprotocol.kotlin.sdk.CallToolResult
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 
 class JvmMcpServerConfig private constructor(
     delegate: McpServerConfig,

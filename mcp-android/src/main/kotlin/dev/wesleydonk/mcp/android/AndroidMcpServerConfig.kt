@@ -3,8 +3,8 @@ package dev.wesleydonk.mcp.android
 import android.content.Context
 import dev.wesleydonk.mcp.server.McpServerConfig
 import dev.wesleydonk.mcp.tools.McpTool
-import io.modelcontextprotocol.kotlin.sdk.CallToolRequest
-import io.modelcontextprotocol.kotlin.sdk.CallToolResult
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 
 class AndroidMcpServerConfig private constructor(
     delegate: McpServerConfig,

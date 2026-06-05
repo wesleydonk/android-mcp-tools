@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -44,7 +45,7 @@ abstract class McpService : Service(), DefaultLifecycleObserver {
         stopMcpServer()
         ProcessLifecycleOwner.get().lifecycle.removeObserver(this)
         serviceScope.cancel()
-        super.onDestroy()
+        super<Service>.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -74,7 +75,11 @@ abstract class McpService : Service(), DefaultLifecycleObserver {
             .setContentTitle("MCP Server running")
             .setSmallIcon(android.R.drawable.ic_menu_share)
             .build()
-        startForeground(NOTIFICATION_ID, notification)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
     }
 
     private companion object {

@@ -1,7 +1,7 @@
 package dev.wesleydonk.mcp.jvm
 
-import io.modelcontextprotocol.kotlin.sdk.CallToolRequest
-import io.modelcontextprotocol.kotlin.sdk.CallToolResult
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 
 interface JvmMcpTool {
     val name: String

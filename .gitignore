@@ -2,6 +2,7 @@
 build/
 .claude/
 local.properties
+local.properties.sample
 *.iml
 .idea/
 *.keystore

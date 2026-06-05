@@ -24,3 +24,4 @@ rootProject.name = "android-mcp-tools"
 include(":mcp-server")
 include(":mcp-android")
 include(":mcp-jvm")
+include(":mcp-android-sample")

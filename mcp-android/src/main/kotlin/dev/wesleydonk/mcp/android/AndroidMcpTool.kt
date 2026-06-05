@@ -1,8 +1,8 @@
 package dev.wesleydonk.mcp.android
 
 import android.content.Context
-import io.modelcontextprotocol.kotlin.sdk.CallToolRequest
-import io.modelcontextprotocol.kotlin.sdk.CallToolResult
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 
 interface AndroidMcpTool {
     val name: String
