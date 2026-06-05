@@ -3,10 +3,9 @@ package dev.wesleydonk.mcp.server
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
-import io.ktor.server.routing.routing
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
-import io.modelcontextprotocol.kotlin.sdk.server.mcp
+import io.modelcontextprotocol.kotlin.sdk.server.mcpStreamableHttp
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
 
@@ -15,10 +14,9 @@ class McpServerRunner(private val config: McpServerConfig) {
     private var engine: EmbeddedServer<*, *>? = null
 
     fun start() {
-        val server = buildServer()
         engine = embeddedServer(CIO, port = config.port) {
-            routing {
-                mcp("/mcp") { server }
+            mcpStreamableHttp {
+                buildServer()
             }
         }.also { it.start(wait = false) }
     }

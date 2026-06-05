@@ -29,8 +29,8 @@ abstract class McpService : Service(), DefaultLifecycleObserver {
         androidMcpConfig(context) {}
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        check(Build.TYPE != "user") {
-            "McpService must not run on production (user) builds."
+        check(applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            "McpService must not run in non-debuggable (production) builds."
         }
         startForegroundWithNotification()
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)

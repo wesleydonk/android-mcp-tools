@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MCP Sample</string>
-    <string name="port_info">MCP server running on port %d\n\nadb forward tcp:%d tcp:%d</string>
+    <string name="port_info">MCP server running on port %1$d\n\nadb forward tcp:%1$d tcp:%1$d</string>
     <string name="status_title">MCP Server Active</string>
     <string name="status_subtitle">Connect from Claude Code or Claude Desktop</string>
 </resources>

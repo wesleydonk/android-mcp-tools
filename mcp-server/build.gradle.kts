@@ -18,5 +18,6 @@ kotlin {
 dependencies {
     api(libs.mcp.sdk)
     api(libs.ktor.server.cio)
+    api(libs.ktor.server.sse)
     api(libs.kotlinx.coroutines.core)
 }
