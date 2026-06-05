@@ -61,7 +61,7 @@ The MCP SDK's `mcp { }` Ktor extension mounts two HTTP endpoints:
 
 ## Built-in tools
 
-`LogcatTool` is included in `:mcp-server` and works on any debug process — no Android `Context` required.
+`LogcatTool` is included in `:mcp-android`. It is Android-exclusive — logcat is an Android concept and the tool is intentionally not available on JVM desktop targets.
 
 | Tool name | Description |
 |---|---|
@@ -149,7 +149,7 @@ class AppMcpService : McpService() {
     override fun buildConfig(context: Context): AndroidMcpServerConfig =
         androidMcpConfig(context) {
             serverName = "my-app"
-            addTool(LogcatTool())                   // built-in logcat tools
+            addTool(LogcatTool())                   // built-in Android logcat tools
             addAndroidTool(AppInfoTool(context))    // your custom tools
         }
 }
@@ -346,7 +346,6 @@ class AppMcpService : McpService() {
 fun main() {
     McpServerHost(jvmMcpConfig {
         serverName = "my-desktop-app"
-        addTool(LogcatTool())
         addJvmTool(MyJvmTool())
     }).startAndAwait()  // blocks until Ctrl+C / SIGTERM
 }

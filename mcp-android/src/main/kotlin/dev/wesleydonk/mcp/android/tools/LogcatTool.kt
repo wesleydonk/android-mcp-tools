@@ -1,5 +1,6 @@
-package dev.wesleydonk.mcp.tools
+package dev.wesleydonk.mcp.android.tools
 
+import dev.wesleydonk.mcp.tools.McpTool
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent

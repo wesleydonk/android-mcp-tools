@@ -6,7 +6,7 @@ import dev.wesleydonk.mcp.android.androidMcpConfig
 import dev.wesleydonk.mcp.android.service.McpService
 import dev.wesleydonk.mcp.sample.AppGraph
 import dev.wesleydonk.mcp.sample.AppGraphProvider
-import dev.wesleydonk.mcp.tools.LogcatTool
+import dev.wesleydonk.mcp.android.tools.LogcatTool
 
 class SampleMcpService : McpService() {
 

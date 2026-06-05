@@ -25,12 +25,12 @@ mcp-server/src/main/kotlin/dev/wesleydonk/mcp/
   server/McpServerConfig.kt     # interface + open Builder; internal data class impl
   server/McpServerRunner.kt     # starts/stops embedded Ktor CIO server
   tools/McpTool.kt              # fun interface { fun register(server: Server) }
-  tools/LogcatTool.kt           # built-in logcat_tail + logcat_clear tools
 
 mcp-android/src/main/kotlin/dev/wesleydonk/mcp/android/
   AndroidMcpTool.kt             # interface with suspend handle(context, request)
   AndroidMcpServerConfig.kt     # adds addTool{ctx,req->} + addAndroidTool overloads
   service/McpService.kt         # foreground Service; ProcessLifecycleOwner driven
+  tools/LogcatTool.kt           # built-in logcat_tail + logcat_clear tools (Android-only)
 
 mcp-jvm/src/main/kotlin/dev/wesleydonk/mcp/jvm/
   JvmMcpTool.kt                 # interface with suspend handle(request)

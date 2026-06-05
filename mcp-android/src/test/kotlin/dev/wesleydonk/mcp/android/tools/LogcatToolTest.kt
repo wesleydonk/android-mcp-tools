@@ -1,4 +1,4 @@
-package dev.wesleydonk.mcp.tools
+package dev.wesleydonk.mcp.android.tools
 
 import io.modelcontextprotocol.kotlin.sdk.ExperimentalMcpApi
 import io.modelcontextprotocol.kotlin.sdk.client.Client

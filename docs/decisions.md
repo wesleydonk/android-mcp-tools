@@ -112,11 +112,11 @@ This was inspired by the `kaeawc/android-mcp-sdk` lifecycle config, but implemen
 
 ---
 
-## `LogcatTool` has no Android/Context dependency
+## `LogcatTool` is Android-exclusive
 
-**Decision:** `LogcatTool` lives in `:mcp-server` and shells out to `logcat` via `Runtime.exec`.
+**Decision:** `LogcatTool` lives in `:mcp-android` and is not available in `:mcp-jvm`.
 
-**Rationale:** `logcat` is available to any debug process via the shell. Keeping `LogcatTool` in `:mcp-server` means it works on both Android (`:mcp-android`) and theoretically JVM (if running on a device via ADB shell), and it is unit-testable without Android APIs.
+**Rationale:** `logcat` is an Android concept. Shipping it in `:mcp-server` was convenient but misleading — a JVM desktop process would never have a useful logcat buffer. Placing it in `:mcp-android` makes the module boundary match the semantic boundary. It still implements `McpTool` (no Context required) so it registers via the same `addTool(LogcatTool())` call.
 
 ---
 

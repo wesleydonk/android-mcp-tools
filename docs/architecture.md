@@ -4,9 +4,9 @@
 
 ```
 :mcp-server          ← pure JVM Kotlin; no Android, no DI
-    ↑                    McpTool, McpServerConfig, McpServerRunner, LogcatTool
+    ↑                    McpTool, McpServerConfig, McpServerRunner
     ├── :mcp-android ← Android library; debug-only
-    │       AndroidMcpTool, AndroidMcpServerConfig, McpService
+    │       AndroidMcpTool, AndroidMcpServerConfig, McpService, LogcatTool
     └── :mcp-jvm     ← JVM library; desktop / CLI
             JvmMcpTool, JvmMcpServerConfig, McpServerHost
 ```
@@ -44,17 +44,6 @@ Wraps the MCP SDK `Server` and an embedded Ktor CIO engine. `start()` is synchro
 
 The `/mcp` endpoint (SSE + POST back-channel) is registered by the SDK's `mcp { }` Ktor extension.
 
-### `LogcatTool`
-
-Built-in `McpTool` exposing two tools:
-
-| Tool name | Description |
-|---|---|
-| `logcat_tail` | Returns last N lines; optional tag/level filter. Max 2000 lines. |
-| `logcat_clear` | Clears the logcat ring buffer. |
-
-Uses `Runtime.exec(["logcat", ...])` — works in any debug process. No Android/Context dependency.
-
 ## :mcp-android
 
 ### `AndroidMcpTool`
@@ -85,6 +74,17 @@ Top-level DSL function:
 ```kotlin
 fun androidMcpConfig(context: Context, block: AndroidMcpServerConfig.Builder.() -> Unit): AndroidMcpServerConfig
 ```
+
+### `LogcatTool`
+
+Built-in `McpTool` exposing two tools. Lives in `:mcp-android` because logcat is an Android concept — it is intentionally not available in `:mcp-jvm`.
+
+| Tool name | Description |
+|---|---|
+| `logcat_tail` | Returns last N lines; optional tag/level filter. Max 2000 lines. |
+| `logcat_clear` | Clears the logcat ring buffer. |
+
+Uses `Runtime.exec(["logcat", ...])`. Implements `McpTool` (no Context required) so it can be registered via `addTool(LogcatTool())` in `AndroidMcpServerConfig`.
 
 ### `McpService`
 

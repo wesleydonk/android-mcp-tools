@@ -31,6 +31,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.kotlinx.coroutines.android)
     compileOnly(libs.hilt.android)
+
+    testImplementation(kotlin("test"))
+    testImplementation(libs.mcp.sdk.testing)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 afterEvaluate {
