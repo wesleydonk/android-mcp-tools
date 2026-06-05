@@ -1,0 +1,336 @@
+# android-mcp-tools
+
+A Gradle multi-module library for hosting an [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server directly inside an Android app or JVM desktop process. Built on the official [`io.modelcontextprotocol:kotlin-sdk`](https://github.com/modelcontextprotocol/kotlin-sdk).
+
+> **Debug/development use only.** The library enforces this at runtime — `McpService` crashes if the app is not a debuggable build.
+
+---
+
+## What it does
+
+android-mcp-tools lets AI agents (Claude Code, Claude Desktop, or any MCP client) talk to your running Android app over `adb forward`. Once connected, an agent can:
+
+- Tail and filter logcat output in real time
+- Query app state, call debug APIs, inspect SharedPreferences — anything you expose as a tool
+- Automate debugging workflows without leaving the chat interface
+
+The server runs inside a foreground `Service` and is reachable at `http://localhost:8383/mcp` after a single `adb forward` command.
+
+---
+
+## How it works
+
+```
+AI agent (Claude Code / Claude Desktop)
+        │  HTTP/SSE  (MCP protocol)
+        ▼
+http://localhost:8383/mcp
+        │  adb forward tcp:8383 tcp:8383
+        ▼
+Android device / emulator
+  ┌─────────────────────────────┐
+  │  McpService (foreground)    │
+  │    └─ McpServerRunner       │  ← Ktor CIO + MCP SDK
+  │         └─ your McpTools    │  ← logcat, app info, …
+  └─────────────────────────────┘
+```
+
+The MCP SDK's `mcp { }` Ktor extension mounts two HTTP endpoints:
+
+| Endpoint | Direction | Purpose |
+|---|---|---|
+| `GET /mcp` | server → client | SSE stream (notifications, tool results) |
+| `POST /mcp` | client → server | Tool calls, capability negotiation |
+
+`McpService` observes `ProcessLifecycleOwner` to start and stop the embedded server with the app's foreground lifecycle, avoiding false restarts during Activity recreation (e.g. rotation).
+
+---
+
+## Module map
+
+| Module | Kind | Purpose |
+|---|---|---|
+| `:mcp-server` | `kotlin("jvm")` | Core engine. `McpTool`, `McpServerConfig`, `McpServerRunner`. Zero Android/DI dependencies. |
+| `:mcp-android` | `com.android.library` | Android layer. `AndroidMcpTool`, `AndroidMcpServerConfig`, `McpService`. |
+| `:mcp-jvm` | `kotlin("jvm")` | JVM desktop layer. `JvmMcpTool`, `JvmMcpServerConfig`, `McpServerHost`. |
+| `:mcp-android-sample` | Android app | End-to-end sample (plain + Metro DI). |
+
+`:mcp-android` and `:mcp-jvm` depend on `:mcp-server` only — they do not depend on each other.
+
+---
+
+## Built-in tools
+
+`LogcatTool` is included in `:mcp-server` and works on any debug process — no Android `Context` required.
+
+| Tool name | Description |
+|---|---|
+| `logcat_tail` | Returns the last N lines from logcat (max 2000). Accepts optional `tag` and `level` filters. |
+| `logcat_clear` | Clears the logcat ring buffer. |
+
+---
+
+## Publishing to mavenLocal
+
+If you want to consume the library from another project on the same machine without a remote Maven repository, publish all three modules to your local Maven cache first.
+
+### 1. Clone and publish
+
+```bash
+git clone https://github.com/wesleydonk/android-mcp-tools.git
+cd android-mcp-tools
+./gradlew :mcp-server:publishToMavenLocal \
+          :mcp-android:publishToMavenLocal \
+          :mcp-jvm:publishToMavenLocal
+```
+
+This installs the following artifacts under `~/.m2/repository/dev/wesleydonk/mcp/`:
+
+| Artifact | Coordinates |
+|---|---|
+| Core engine | `dev.wesleydonk.mcp:mcp-server:0.1.0-LOCAL` |
+| Android layer | `dev.wesleydonk.mcp:mcp-android:0.1.0-LOCAL` |
+| JVM layer | `dev.wesleydonk.mcp:mcp-jvm:0.1.0-LOCAL` |
+
+### 2. Add `mavenLocal()` to your project
+
+In your consumer project's `settings.gradle.kts`, add `mavenLocal()` as a repository. Place it **before** `mavenCentral()` so the local artifact takes precedence.
+
+```kotlin
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        mavenLocal()
+        google()
+        mavenCentral()
+    }
+}
+```
+
+### 3. Declare the dependency
+
+```kotlin
+// app/build.gradle.kts
+dependencies {
+    debugImplementation("dev.wesleydonk.mcp:mcp-android:0.1.0-LOCAL")
+}
+```
+
+For JVM projects:
+
+```kotlin
+dependencies {
+    implementation("dev.wesleydonk.mcp:mcp-jvm:0.1.0-LOCAL")
+}
+```
+
+`mcp-server` is a transitive dependency of both — you do not need to declare it separately.
+
+---
+
+## Android integration
+
+### 1. Add the dependency
+
+```kotlin
+// app/build.gradle.kts
+dependencies {
+    debugImplementation("dev.wesleydonk.mcp:mcp-android:0.1.0-LOCAL")
+}
+```
+
+### 2. Subclass `McpService`
+
+Create a `Service` subclass and override `buildConfig`. This is the only required step.
+
+```kotlin
+class AppMcpService : McpService() {
+
+    override fun buildConfig(context: Context): AndroidMcpServerConfig =
+        androidMcpConfig(context) {
+            serverName = "my-app"
+            addTool(LogcatTool())                   // built-in logcat tools
+            addAndroidTool(AppInfoTool(context))    // your custom tools
+        }
+}
+```
+
+### 3. Register in the manifest
+
+Restrict the service to debug builds so it is never shipped to users.
+
+```xml
+<!-- src/debug/AndroidManifest.xml -->
+<service
+    android:name=".AppMcpService"
+    android:foregroundServiceType="specialUse"
+    android:exported="false" />
+```
+
+### 4. Start the service
+
+```kotlin
+// In Application.onCreate() or a debug launcher Activity
+if (BuildConfig.DEBUG) {
+    startService(Intent(this, AppMcpService::class.java))
+}
+```
+
+### 5. Forward the port and connect
+
+```bash
+adb forward tcp:8383 tcp:8383
+```
+
+Then add the server to your MCP client config:
+
+```json
+{
+  "mcpServers": {
+    "my-app": { "type": "http", "url": "http://localhost:8383/mcp" }
+  }
+}
+```
+
+The default port is `8383`. Override it with `port = 1234` inside the `androidMcpConfig { }` block.
+
+---
+
+## Writing a custom tool
+
+Implement `AndroidMcpTool`. The `handle` function is `suspend` — coroutines, Retrofit, DataStore, and Room queries are all safe to call here.
+
+```kotlin
+class AppInfoTool(private val context: Context) : AndroidMcpTool {
+
+    override val name = "app_info"
+    override val description = "Returns the app's version name and package name."
+
+    override suspend fun handle(
+        context: Context,
+        request: CallToolRequest,
+    ): CallToolResult {
+        val pm = context.packageManager
+        val info = pm.getPackageInfo(context.packageName, 0)
+        return CallToolResult(
+            content = listOf(
+                TextContent(text = "Package: ${info.packageName}, version: ${info.versionName}")
+            )
+        )
+    }
+}
+```
+
+For inline tools without a dedicated class, use the lambda overload:
+
+```kotlin
+androidMcpConfig(context) {
+    addTool(name = "ping", description = "Returns pong.") { _, _ ->
+        CallToolResult(content = listOf(TextContent(text = "pong")))
+    }
+}
+```
+
+---
+
+## DI integration
+
+`:mcp-android` declares Hilt and Metro as `compileOnly` — no DI framework is forced on consumers. Pick what your app uses.
+
+### Hilt
+
+```kotlin
+@AndroidEntryPoint
+class AppMcpService : McpService() {
+
+    @Inject lateinit var tools: Set<@JvmSuppressWildcards AndroidMcpTool>
+
+    override fun buildConfig(context: Context) = androidMcpConfig(context) {
+        addTool(LogcatTool())
+        addAndroidTools(tools)
+    }
+}
+
+// Tool binding
+@Module @InstallIn(SingletonComponent::class)
+abstract class McpModule {
+    @Binds @IntoSet abstract fun bindAppInfo(impl: AppInfoTool): AndroidMcpTool
+}
+```
+
+### Metro
+
+```kotlin
+class AppMcpService : McpService() {
+
+    override fun buildConfig(context: Context) = androidMcpConfig(context) {
+        val graph = (context.applicationContext as AppGraphProvider<AppGraph>).appGraph
+        addAndroidTools(graph.mcpTools)
+    }
+}
+
+// Tool contribution
+@ContributesIntoSet(AppScope::class)
+@Inject
+class AppInfoTool : AndroidMcpTool { ... }
+
+// Graph interface
+@DependencyGraph(AppScope::class)
+interface AppGraph {
+    val mcpTools: Set<AndroidMcpTool>
+}
+```
+
+### No DI (plain)
+
+```kotlin
+class AppMcpService : McpService() {
+
+    override fun buildConfig(context: Context) = androidMcpConfig(context) {
+        addTool(LogcatTool())
+        addAndroidTool(AppInfoTool())
+        addAndroidTool(MyOtherTool())
+    }
+}
+```
+
+---
+
+## JVM desktop usage
+
+`:mcp-jvm` mirrors the Android module for desktop/CLI processes.
+
+```kotlin
+fun main() {
+    McpServerHost(jvmMcpConfig {
+        serverName = "my-desktop-app"
+        addTool(LogcatTool())
+        addJvmTool(MyJvmTool())
+    }).startAndAwait()  // blocks until Ctrl+C / SIGTERM
+}
+```
+
+---
+
+## Security considerations
+
+- `McpService` calls `check(applicationInfo.flags and FLAG_DEBUGGABLE != 0)` on start. It will throw on production (non-debuggable) builds — this is intentional and must not be removed.
+- Declare the `<service>` only in `src/debug/AndroidManifest.xml` to ensure it is stripped from release APKs by the build system.
+- `adb forward` is required to reach the server — it is never reachable over the network by default.
+
+---
+
+## Project status
+
+This library is in active development. Planned next steps:
+
+- [ ] Unit tests for `McpServerConfig` and `McpServerRunner` using `InMemoryTransport`
+- [ ] Android instrumented smoke test (start `McpService`, verify `/mcp` endpoint via adb)
+- [ ] Publish `:mcp-android` and `:mcp-jvm` to GitHub Packages or Maven Central
+- [ ] Additional built-in tools (`SharedPreferencesTool`, `NetworkInspectorTool`)
+
+---
+
+## License
+
+Apache 2.0 — see [LICENSE](LICENSE).
