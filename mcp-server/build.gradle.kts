@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    `maven-publish`
 }
 
 java {
@@ -20,4 +21,15 @@ dependencies {
     api(libs.ktor.server.cio)
     api(libs.ktor.server.sse)
     api(libs.kotlinx.coroutines.core)
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("maven") {
+            groupId = "dev.wesleydonk.mcp"
+            artifactId = "mcp-server"
+            version = "0.1.0-LOCAL"
+            from(components["java"])
+        }
+    }
 }
