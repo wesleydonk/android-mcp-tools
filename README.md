@@ -8,7 +8,7 @@ A Gradle multi-module library for hosting an [MCP (Model Context Protocol)](http
 
 ## What it does
 
-android-mcp-tools lets AI agents (Claude Code, Claude Desktop, or any MCP client) talk to your running Android app over `adb forward`. Once connected, an agent can:
+android-mcp-tools lets AI agents (opencode, Claude Code, Claude Desktop, or any MCP client) talk to your running Android app over `adb forward`. Once connected, an agent can:
 
 - Tail and filter logcat output in real time
 - Query app state, call debug APIs, inspect SharedPreferences — anything you expose as a tool
@@ -21,7 +21,7 @@ The server runs inside a foreground `Service` and is reachable at `http://localh
 ## How it works
 
 ```
-AI agent (Claude Code / Claude Desktop)
+AI agent (opencode / Claude Code / Claude Desktop)
         │  HTTP/SSE  (MCP protocol)
         ▼
 http://localhost:8383/mcp
@@ -182,7 +182,37 @@ if (BuildConfig.DEBUG) {
 adb forward tcp:8383 tcp:8383
 ```
 
-Then add the server to your MCP client config:
+Then configure your MCP client. See the section below for client-specific instructions.
+
+The default port is `8383`. Override it with `port = 1234` inside the `androidMcpConfig { }` block.
+
+---
+
+## Connecting an AI agent
+
+### opencode
+
+Add the server to `~/.config/opencode/opencode.json` (global) or to `opencode.json` in your project root (project-scoped):
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "my-app": {
+      "type": "remote",
+      "url": "http://localhost:8383/mcp"
+    }
+  }
+}
+```
+
+> **Note:** opencode uses `type: "remote"` for HTTP/SSE servers, not `"http"`.
+
+To temporarily disable the server without removing the entry, add `"enabled": false`.
+
+### Claude Code
+
+Add the server to `~/.claude/mcp.json` (global) or `.mcp.json` in the project root:
 
 ```json
 {
@@ -192,7 +222,19 @@ Then add the server to your MCP client config:
 }
 ```
 
-The default port is `8383`. Override it with `port = 1234` inside the `androidMcpConfig { }` block.
+### Claude Desktop
+
+Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+
+```json
+{
+  "mcpServers": {
+    "my-app": { "type": "http", "url": "http://localhost:8383/mcp" }
+  }
+}
+```
+
+All three clients connect to the same `http://localhost:8383/mcp` endpoint after running `adb forward`.
 
 ---
 
