@@ -4,6 +4,7 @@ import io.modelcontextprotocol.kotlin.sdk.ExperimentalMcpApi
 import io.modelcontextprotocol.kotlin.sdk.client.Client
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
+import io.modelcontextprotocol.kotlin.sdk.server.ServerSession
 import io.modelcontextprotocol.kotlin.sdk.testing.ChannelTransport
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
@@ -29,7 +30,7 @@ class LogcatToolTest {
 
         val client = Client(clientInfo = Implementation(name = "test-client", version = "0"))
 
-        var session: io.modelcontextprotocol.kotlin.sdk.server.ServerSession? = null
+        var session: ServerSession? = null
         coroutineScope {
             launch { session = server.createSession(serverTransport) }
             client.connect(clientTransport)
