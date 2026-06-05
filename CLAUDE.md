@@ -121,7 +121,7 @@ fun main() {
 
 ## Open TODOs / next steps
 
-- [ ] Write unit tests for `McpServerConfig` and `McpServerRunner` using `InMemoryTransport` from `io.modelcontextprotocol:kotlin-sdk-testing`
+- [x] Write unit tests for `McpServerConfig`, `McpServerRunner`, and `LogcatTool` using `ChannelTransport` (the SDK's in-memory transport) from `io.modelcontextprotocol:kotlin-sdk-testing`
 - [ ] Add an Android instrumented smoke test: start `McpService`, curl the `/mcp` endpoint via adb
 - [ ] Consider adding more built-in tools beyond `LogcatTool` (e.g. `AppInfoTool`, `SharedPreferencesTool`)
 - [ ] Publish `:mcp-android` and `:mcp-jvm` to Maven (GitHub Packages or MavenCentral)

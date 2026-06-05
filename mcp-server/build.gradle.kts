@@ -21,6 +21,11 @@ dependencies {
     api(libs.ktor.server.cio)
     api(libs.ktor.server.sse)
     api(libs.kotlinx.coroutines.core)
+
+    testImplementation(kotlin("test"))
+    testImplementation(libs.mcp.sdk.testing)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
 }
 
 publishing {
