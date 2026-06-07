@@ -26,13 +26,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -45,7 +54,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dagger.hilt.android.AndroidEntryPoint
 import dev.wesleydonk.mcp.server.McpServerConfig
+import javax.inject.Inject
 
 private val BgTop = Color(0xFF0A0A1A)
 private val BgBottom = Color(0xFF0D1425)
@@ -55,13 +66,18 @@ private val OnSurfaceDim = Color(0xFF94A3B8)
 private val CardBg = Color(0xFF141428)
 private val CardBorder = Color(0xFF1E2D40)
 
-
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var mcpToolStatus: McpToolStatus
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
-            McpServerScreen(port = McpServerConfig.DEFAULT_PORT)
+            val activeTools by mcpToolStatus.activeTools.collectAsState()
+            McpServerScreen(port = McpServerConfig.DEFAULT_PORT, activeTools = activeTools)
         }
     }
 }
@@ -74,64 +90,97 @@ private val builtInTools = listOf(
 )
 
 private val sampleTools = listOf(
-    ToolInfo("app_info", "Returns package name, version, build type, and device details.", Color(0xFFA78BFA)),
     ToolInfo("cat_fact", "Returns a random cat fact.", Color(0xFFFBBF24)),
+    ToolInfo("app_info", "Returns package name, version, build type, and device details.", Color(0xFFA78BFA)),
+    ToolInfo("package_name", "Returns the app package name after a 5-second delay.", Color(0xFFFF7043)),
 )
 
 @Composable
-private fun McpServerScreen(port: Int, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(BgTop, BgBottom))),
-        contentAlignment = BiasAlignment(horizontalBias = 0f, verticalBias = -0.4f),
-    ) {
+private fun McpServerScreen(
+    port: Int,
+    activeTools: List<String>,
+    modifier: Modifier = Modifier,
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(activeTools) {
+        if (activeTools.isEmpty()) {
+            snackbarHostState.currentSnackbarData?.dismiss()
+        } else {
+            snackbarHostState.showSnackbar(
+                message = "Running: ${activeTools.joinToString()}",
+                duration = SnackbarDuration.Indefinite,
+            )
+        }
+    }
+
+    Scaffold(
+        containerColor = Color.Transparent,
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = Teal,
+                    contentColor = Color(0xFF0A0A1A),
+                )
+            }
+        },
+    ) { innerPadding ->
         Column(
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 48.dp),
+            modifier = modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(BgTop, BgBottom)))
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = 24.dp,
+                    end = 24.dp,
+                    top = 48.dp,
+                    bottom = 48.dp + innerPadding.calculateBottomPadding(),
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            StatusBadge()
+                StatusBadge()
 
-            Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = "MCP Server",
-                color = OnSurface,
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.5).sp,
-            )
-            Text(
-                text = "Active & Listening",
-                color = Teal,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 2.sp,
-            )
+                Text(
+                    text = "MCP Server",
+                    color = OnSurface,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp,
+                )
+                Text(
+                    text = "Active & Listening",
+                    color = Teal,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 2.sp,
+                )
 
-            Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-            Text(
-                text = "Connect from Claude Code or Claude Desktop",
-                color = OnSurfaceDim,
-                fontSize = 13.sp,
-                textAlign = TextAlign.Center,
-            )
+                Text(
+                    text = "Connect from Claude Code or Claude Desktop",
+                    color = OnSurfaceDim,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center,
+                )
 
-            Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-            TerminalBox(
-                port = port,
-                modifier = Modifier.fillMaxWidth(),
-            )
+                TerminalBox(
+                    port = port,
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
-            Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(28.dp))
 
-            ToolSection(label = "BUILT-IN TOOLS", tools = builtInTools)
+                ToolSection(label = "BUILT-IN TOOLS", tools = builtInTools)
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-            ToolSection(label = "SAMPLE TOOLS", tools = sampleTools)
+                ToolSection(label = "SAMPLE TOOLS", tools = sampleTools)
         }
     }
 }
