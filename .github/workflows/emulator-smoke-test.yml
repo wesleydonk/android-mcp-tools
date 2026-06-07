@@ -1,0 +1,166 @@
+name: Emulator smoke test
+
+on:
+  push:
+    branches:
+      - claude/emulator-tool-call-test-kD2hP
+  workflow_dispatch:
+
+jobs:
+  emulator-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build debug APK
+        run: ./gradlew :mcp-android-hilt-sample:assembleDebug --no-daemon
+
+      - name: Run MCP tool call smoke test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            set -e
+
+            PACKAGE="dev.wesleydonk.mcp.sample.hilt"
+            ACTIVITY="$PACKAGE/.MainActivity"
+            SERVICE="$PACKAGE/.service.SampleMcpService"
+            PORT=8383
+            APK="mcp-android-hilt-sample/build/outputs/apk/debug/mcp-android-hilt-sample-debug.apk"
+
+            echo "=== Installing APK ==="
+            adb install -r "$APK"
+
+            echo "=== Granting POST_NOTIFICATIONS permission ==="
+            adb shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS || true
+
+            echo "=== Launching MainActivity (brings process to foreground) ==="
+            adb shell am start -n "$ACTIVITY"
+            sleep 3
+
+            echo "=== Starting McpService ==="
+            adb shell am startforegroundservice -n "$SERVICE"
+            sleep 4
+
+            echo "=== Forwarding port $PORT ==="
+            adb forward tcp:$PORT tcp:$PORT
+
+            echo "=== Initializing MCP session ==="
+            curl -sf --retry 5 --retry-delay 2 --retry-connrefused \
+              -X POST "http://localhost:$PORT/mcp" \
+              -H "Content-Type: application/json" \
+              -H "Accept: application/json" \
+              -d '{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"smoke-test","version":"0.0.1"}}}' \
+              -D /tmp/init_headers.txt \
+              -o /tmp/init_body.txt
+
+            echo "--- init headers ---"
+            cat /tmp/init_headers.txt
+            echo "--- init body ---"
+            cat /tmp/init_body.txt
+
+            SESSION_ID=$(grep -i "^Mcp-Session-Id:" /tmp/init_headers.txt | awk '{print $2}' | tr -d '\r')
+            echo "Session ID: '$SESSION_ID'"
+
+            echo "=== Sending initialized notification ==="
+            curl -sf \
+              -X POST "http://localhost:$PORT/mcp" \
+              -H "Content-Type: application/json" \
+              -H "Mcp-Session-Id: $SESSION_ID" \
+              -d '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+              -o /dev/null
+
+            echo "=== Listing tools ==="
+            curl -sf \
+              -X POST "http://localhost:$PORT/mcp" \
+              -H "Content-Type: application/json" \
+              -H "Accept: application/json" \
+              -H "Mcp-Session-Id: $SESSION_ID" \
+              -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+              -o /tmp/tools_list.txt
+            echo "--- tools/list response ---"
+            cat /tmp/tools_list.txt
+
+            python3 - <<'PYEOF'
+            import json, sys
+
+            with open("/tmp/tools_list.txt") as f:
+                body = f.read().strip()
+
+            # Handle SSE envelope: pick the last "data: " line
+            if "data: " in body:
+                body = next(
+                    (l.removeprefix("data: ") for l in reversed(body.splitlines()) if l.startswith("data: ")),
+                    body,
+                )
+
+            data = json.loads(body)
+            assert "result" in data, f"Expected result, got: {data}"
+            names = [t["name"] for t in data["result"].get("tools", [])]
+            print("Registered tools:", names)
+            assert "logcat_tail" in names, f"logcat_tail not found in {names}"
+            print("OK: logcat_tail is registered")
+            PYEOF
+
+            echo "=== Calling logcat_tail tool ==="
+            curl -sf \
+              -X POST "http://localhost:$PORT/mcp" \
+              -H "Content-Type: application/json" \
+              -H "Accept: application/json" \
+              -H "Mcp-Session-Id: $SESSION_ID" \
+              -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"logcat_tail","arguments":{"lines":20}}}' \
+              -o /tmp/tool_response.txt
+            echo "--- logcat_tail response (first 1000 chars) ---"
+            head -c 1000 /tmp/tool_response.txt
+
+            python3 - <<'PYEOF'
+            import json, sys
+
+            with open("/tmp/tool_response.txt") as f:
+                body = f.read().strip()
+
+            if "data: " in body:
+                body = next(
+                    (l.removeprefix("data: ") for l in reversed(body.splitlines()) if l.startswith("data: ")),
+                    body,
+                )
+
+            data = json.loads(body)
+            assert "result" in data, f"Expected result, got: {data}"
+            content = data["result"].get("content", [])
+            assert len(content) > 0, "Expected non-empty content from logcat_tail"
+            text = content[0].get("text", "")
+            print(f"logcat_tail returned {len(text)} characters")
+            print("First 300 chars:", text[:300])
+            print("OK: logcat_tail tool call succeeded")
+            PYEOF
+
+            echo "=== Smoke test PASSED ==="
+
+      - name: Upload smoke test artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-outputs
+          path: /tmp/*.txt
