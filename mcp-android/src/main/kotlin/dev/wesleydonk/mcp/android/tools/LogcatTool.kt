@@ -1,12 +1,12 @@
 package dev.wesleydonk.mcp.android.tools
 
 import dev.wesleydonk.mcp.tools.McpTool
+import dev.wesleydonk.mcp.tools.intOrNull
+import dev.wesleydonk.mcp.tools.stringOrNull
+import dev.wesleydonk.mcp.tools.toolArguments
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonPrimitive
 
 class LogcatTool : McpTool {
 
@@ -16,26 +16,37 @@ class LogcatTool : McpTool {
     }
 
     private fun registerLogcatTail(server: Server) {
+        val schema = toolArguments {
+            int("lines", description = "Number of lines to tail (1–2000, default 100)", required = false)
+            string("tag", description = "Logcat tag filter", required = false)
+            string(
+                "level",
+                description = "Log level filter",
+                required = false,
+                enum = listOf("V", "D", "I", "W", "E"),
+            )
+        }
+
         server.addTool(
             name = "logcat_tail",
             description = "Returns last N lines from logcat. Supports optional tag and log level filters. Max 2000 lines.",
+            inputSchema = schema.toToolSchema(),
         ) { request ->
-            val lines = request.arguments
-                ?.get("lines")?.jsonPrimitive?.intOrNull
-                ?.coerceIn(1, 2000)
-                ?: 100
-            val tag = request.arguments?.get("tag")?.jsonPrimitive?.contentOrNull
-            val level = request.arguments?.get("level")?.jsonPrimitive?.contentOrNull
+            val lines = request.intOrNull("lines")?.coerceIn(1, 2000) ?: 100
+            val tag = request.stringOrNull("tag")
+            val level = request.stringOrNull("level")
 
             val command = buildList {
                 add("logcat")
                 add("-t")
                 add(lines.toString())
                 add("-d")
-                if (tag != null) {
-                    val levelChar = level ?: "V"
-                    add("$tag:$levelChar")
-                    add("*:S")
+                when {
+                    tag != null -> {
+                        add("$tag:${level ?: "V"}")
+                        add("*:S")
+                    }
+                    level != null -> add("*:$level")
                 }
             }
 
