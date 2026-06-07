@@ -67,6 +67,15 @@ Default port is `8383` (`McpServerConfig.DEFAULT_PORT`).
 
 ### Hilt (Android)
 ```kotlin
+@HiltAndroidApp
+class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        // Must use startForegroundService (not startService) on API 26+
+        startForegroundService(Intent(this, AppMcpService::class.java))
+    }
+}
+
 @AndroidEntryPoint
 class AppMcpService : McpService() {
     @Inject lateinit var tools: Set<@JvmSuppressWildcards AndroidMcpTool>
@@ -91,6 +100,15 @@ abstract class McpModule {
 
 ### Metro (Android)
 ```kotlin
+class App : Application(), AppGraphProvider<AppGraph> {
+    override val appGraph: AppGraph by lazy { createGraph() }
+    override fun onCreate() {
+        super.onCreate()
+        // Must use startForegroundService (not startService) on API 26+
+        startForegroundService(Intent(this, AppMcpService::class.java))
+    }
+}
+
 class AppMcpService : McpService() {
     override fun buildConfig(context: Context) = androidMcpConfig(context) {
         val graph = (context as AppGraphProvider<AppGraph>).appGraph

@@ -10,6 +10,6 @@ class HiltApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        startService(Intent(this, SampleMcpService::class.java))
+        startForegroundService(Intent(this, SampleMcpService::class.java))
     }
 }
