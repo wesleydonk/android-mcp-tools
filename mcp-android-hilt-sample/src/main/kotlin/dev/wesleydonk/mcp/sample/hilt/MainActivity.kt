@@ -84,11 +84,6 @@ class MainActivity : ComponentActivity() {
 
 private data class ToolInfo(val name: String, val description: String, val accent: Color)
 
-private val builtInTools = listOf(
-    ToolInfo("logcat_tail", "Streams last N lines from logcat with optional tag & level filters.", Teal),
-    ToolInfo("logcat_clear", "Clears the logcat ring buffer.", Color(0xFF60A5FA)),
-)
-
 private val sampleTools = listOf(
     ToolInfo("cat_fact", "Returns a random cat fact.", Color(0xFFFBBF24)),
     ToolInfo("app_info", "Returns package name, version, build type, and device details.", Color(0xFFA78BFA)),
@@ -175,10 +170,6 @@ private fun McpServerScreen(
                 )
 
                 Spacer(modifier = Modifier.height(28.dp))
-
-                ToolSection(label = "BUILT-IN TOOLS", tools = builtInTools)
-
-                Spacer(modifier = Modifier.height(16.dp))
 
                 ToolSection(label = "SAMPLE TOOLS", tools = sampleTools)
         }
