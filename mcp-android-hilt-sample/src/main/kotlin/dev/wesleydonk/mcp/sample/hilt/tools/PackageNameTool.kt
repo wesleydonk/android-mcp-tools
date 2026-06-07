@@ -2,7 +2,7 @@ package dev.wesleydonk.mcp.sample.hilt.tools
 
 import android.content.Context
 import dev.wesleydonk.mcp.android.AndroidMcpTool
-import dev.wesleydonk.mcp.sample.hilt.McpToolStatus
+import dev.wesleydonk.mcp.sample.hilt.McpToolTracker
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
@@ -10,7 +10,7 @@ import kotlinx.coroutines.delay
 import javax.inject.Inject
 
 class PackageNameTool @Inject constructor(
-    private val tracker: McpToolStatus,
+    private val tracker: McpToolTracker,
 ) : AndroidMcpTool {
 
     override val name = "package_name"

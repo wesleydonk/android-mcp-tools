@@ -8,7 +8,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class McpToolStatus @Inject constructor() {
+class McpToolTracker @Inject constructor() {
     private val _activeTools = MutableStateFlow<List<String>>(emptyList())
     val activeTools: StateFlow<List<String>> = _activeTools.asStateFlow()
 

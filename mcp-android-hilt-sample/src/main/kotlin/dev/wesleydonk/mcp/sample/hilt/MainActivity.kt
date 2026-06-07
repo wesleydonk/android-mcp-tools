@@ -70,13 +70,13 @@ private val CardBorder = Color(0xFF1E2D40)
 class MainActivity : ComponentActivity() {
 
     @Inject
-    lateinit var mcpToolStatus: McpToolStatus
+    lateinit var tracker: McpToolTracker
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
-            val activeTools by mcpToolStatus.activeTools.collectAsState()
+            val activeTools by tracker.activeTools.collectAsState()
             McpServerScreen(port = McpServerConfig.DEFAULT_PORT, activeTools = activeTools)
         }
     }
