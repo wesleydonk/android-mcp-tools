@@ -13,8 +13,8 @@ Exposes Android app internals (logcat, device state, app-specific debug tools) t
 | `:mcp-server` | `kotlin("jvm")` | Core: `McpTool`, `McpServerConfig`, `McpServerRunner`. No Android, no DI. |
 | `:mcp-android` | `com.android.library` | Android: `AndroidMcpTool`, `AndroidMcpServerConfig`, `McpService`. Debug-only. |
 | `:mcp-jvm` | `kotlin("jvm")` | JVM desktop: `JvmMcpTool`, `JvmMcpServerConfig`, `McpServerHost`. |
-| `:sample` | Android app | Android usage examples (plain, Hilt, Metro). |
-| `:sample-jvm` | JVM app | JVM usage examples (plain, Koin). |
+| `:mcp-android-metro-sample` | Android app | Android sample using Metro DI. |
+| `:mcp-android-hilt-sample` | Android app | Android sample using Hilt DI. |
 
 See [`docs/architecture.md`](docs/architecture.md) for the full design.
 

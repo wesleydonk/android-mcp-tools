@@ -53,7 +53,8 @@ The MCP SDK's `mcp { }` Ktor extension mounts two HTTP endpoints:
 | `:mcp-server` | `kotlin("jvm")` | Core engine. `McpTool`, `McpServerConfig`, `McpServerRunner`. Zero Android/DI dependencies. |
 | `:mcp-android` | `com.android.library` | Android layer. `AndroidMcpTool`, `AndroidMcpServerConfig`, `McpService`. |
 | `:mcp-jvm` | `kotlin("jvm")` | JVM desktop layer. `JvmMcpTool`, `JvmMcpServerConfig`, `McpServerHost`. |
-| `:mcp-android-sample` | Android app | End-to-end sample (plain + Metro DI). |
+| `:mcp-android-metro-sample` | Android app | End-to-end sample using Metro for DI. |
+| `:mcp-android-hilt-sample` | Android app | End-to-end sample using Hilt for DI. |
 
 `:mcp-android` and `:mcp-jvm` depend on `:mcp-server` only — they do not depend on each other.
 
@@ -67,6 +68,41 @@ The MCP SDK's `mcp { }` Ktor extension mounts two HTTP endpoints:
 |---|---|
 | `logcat_tail` | Returns the last N lines from logcat (max 2000). Accepts optional `tag` and `level` filters. |
 | `logcat_clear` | Clears the logcat ring buffer. |
+
+---
+
+## Sample apps
+
+Two sample apps demonstrate end-to-end integration of `:mcp-android`. Both expose the same tools (`logcat_tail`, `logcat_clear`, `app_info`, `cat_fact`) and share the same UI — they differ only in how DI is wired.
+
+| Module | DI framework | Application ID |
+|---|---|---|
+| `:mcp-android-metro-sample` | [Metro](https://github.com/ZacSweers/metro) | `dev.wesleydonk.mcp.sample.metro` |
+| `:mcp-android-hilt-sample` | [Hilt](https://dagger.dev/hilt/) | `dev.wesleydonk.mcp.sample.hilt` |
+
+### Running the Metro sample
+
+```bash
+# Install and launch the Metro sample on a connected device or emulator
+./gradlew :mcp-android-metro-sample:installDebug
+adb shell am start -n dev.wesleydonk.mcp.sample.metro/.MainActivity
+
+# Forward the MCP port
+adb forward tcp:8383 tcp:8383
+```
+
+### Running the Hilt sample
+
+```bash
+# Install and launch the Hilt sample on a connected device or emulator
+./gradlew :mcp-android-hilt-sample:installDebug
+adb shell am start -n dev.wesleydonk.mcp.sample.hilt/.MainActivity
+
+# Forward the MCP port
+adb forward tcp:8383 tcp:8383
+```
+
+Both samples start their `McpService` automatically from `Application.onCreate()`. After forwarding the port, configure your MCP client to connect at `http://localhost:8383/mcp` (see [Connecting an AI agent](#connecting-an-ai-agent)).
 
 ---
 

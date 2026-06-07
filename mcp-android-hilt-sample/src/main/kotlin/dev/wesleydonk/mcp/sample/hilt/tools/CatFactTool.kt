@@ -1,0 +1,41 @@
+package dev.wesleydonk.mcp.sample.hilt.tools
+
+import android.content.Context
+import dev.wesleydonk.mcp.android.AndroidMcpTool
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.get
+import io.ktor.serialization.kotlinx.json.json
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
+import io.modelcontextprotocol.kotlin.sdk.types.TextContent
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import javax.inject.Inject
+
+@Serializable
+private data class CatFactResponse(
+    val fact: String,
+    val length: Int,
+)
+
+class CatFactTool @Inject constructor() : AndroidMcpTool {
+
+    override val name = "cat_fact"
+    override val description = "Returns a random cat fact."
+
+    private val client = HttpClient(CIO) {
+        install(ContentNegotiation) {
+            json(Json { ignoreUnknownKeys = true })
+        }
+    }
+
+    override suspend fun handle(context: Context, request: CallToolRequest): CallToolResult {
+        val response: CatFactResponse = client
+            .get("https://catfact.ninja/fact?max_length=140")
+            .body()
+        return CallToolResult(content = listOf(TextContent(text = response.fact)))
+    }
+}
