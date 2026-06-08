@@ -32,6 +32,18 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :mcp-android-hilt-sample:assembleDebug --no-daemon
 
+      - name: Locate debug APK
+        run: |
+          echo "=== APK output directory ==="
+          ls -lR mcp-android-hilt-sample/build/outputs/apk/ || echo "(directory not found)"
+          APK=$(find mcp-android-hilt-sample/build/outputs/apk/debug -name "*.apk" | head -1)
+          if [ -z "$APK" ]; then
+            echo "ERROR: no .apk found under mcp-android-hilt-sample/build/outputs/apk/debug/" >&2
+            exit 1
+          fi
+          echo "APK path: $APK"
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+
       - name: Run MCP tool call smoke test on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -47,9 +59,9 @@ jobs:
             ACTIVITY="$PACKAGE/.MainActivity"
             SERVICE="$PACKAGE/.service.SampleMcpService"
             PORT=8383
-            APK="mcp-android-hilt-sample/build/outputs/apk/debug/mcp-android-hilt-sample-debug.apk"
+            APK="$APK_PATH"
 
-            echo "=== Installing APK ==="
+            echo "=== Installing APK: $APK ==="
             adb install -r "$APK"
 
             echo "=== Granting POST_NOTIFICATIONS permission ==="
