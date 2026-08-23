@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    name: JVM tests
+    name: Desktop app tool call
     runs-on: ubuntu-latest
 
     steps:
@@ -21,10 +21,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # :mcp-jvm:test contains DesktopToolIntegrationTest, which starts McpServerHost
-      # and retrieves a tool result over streamable HTTP the way a desktop app would.
-      - name: Run tests
-        run: ./gradlew :mcp-server:test :mcp-jvm:test --stacktrace
+      # McpDesktopAppTest launches :mcp-desktop-sample as its own process and calls one
+      # of its tools over MCP, asserting the result came back from that process.
+      - name: Run the desktop app and call a tool
+        run: ./gradlew :mcp-desktop-sample:test --stacktrace
 
       - name: Upload test reports
         if: failure()
