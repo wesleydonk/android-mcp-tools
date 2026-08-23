@@ -18,6 +18,10 @@ kotlin {
 
 dependencies {
     api(project(":mcp-server"))
+
+    testImplementation(kotlin("test"))
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.ktor.client.cio)
 }
 
 publishing {

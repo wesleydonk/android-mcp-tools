@@ -387,13 +387,115 @@ fun main() {
 }
 ```
 
+`startAndAwait()` parks the calling thread, so it suits processes whose only job is the MCP server — CLI tools and daemons. Anything with a UI uses `start()` / `stop()` instead (see below).
+
+No `adb forward` is needed on desktop: the agent and the server share a machine, so `http://localhost:8383/mcp` works as soon as the process is up.
+
+---
+
+## Compose Multiplatform desktop
+
+`:mcp-server` and `:mcp-jvm` are plain `kotlin("jvm")` modules, so a Compose Multiplatform desktop target consumes them unchanged. The dependency belongs to the **desktop source set** — putting it in `commonMain` fails to resolve in a project that also targets Android, iOS, or wasm.
+
+```kotlin
+kotlin {
+    jvm("desktop")
+    jvmToolchain(17)  // 17 or newer — :mcp-server and :mcp-jvm are compiled at 17
+
+    sourceSets {
+        val desktopMain by getting {
+            dependencies {
+                implementation("dev.wesleydonk.mcp:mcp-jvm:0.1.0-LOCAL")
+            }
+        }
+    }
+}
+```
+
+### Wire the host into `application { }`
+
+`application { }` is the desktop equivalent of `ProcessLifecycleOwner` — it owns the process lifetime, so it is where the server starts and stops. Do **not** call `startAndAwait()` here: it joins the main thread and the window never appears.
+
+```kotlin
+fun main() = application {
+    val mcp = remember {
+        McpServerHost(jvmMcpConfig {
+            serverName = "my-desktop-app"
+            addJvmTools(myTools)
+        })
+    }
+
+    DisposableEffect(Unit) {
+        mcp.start()
+        onDispose { mcp.stop() }
+    }
+
+    Window(onCloseRequest = ::exitApplication, title = "My App") {
+        App()
+    }
+}
+```
+
+`start()` and `stop()` are idempotent and re-enterable, so a debug-menu toggle can flip the server on and off for the life of the process.
+
+### Gating is yours to write
+
+`McpService` refuses to start on non-debuggable Android builds. `McpServerHost` has no equivalent check — the JVM has no `Build.TYPE` to read — so gate the `start()` call yourself:
+
+```kotlin
+DisposableEffect(Unit) {
+    val enabled = System.getProperty("mcp.enabled")?.toBoolean() ?: false
+    if (enabled) mcp.start()
+    onDispose { mcp.stop() }
+}
+```
+
+Better still, keep the MCP wiring in a debug-only source set so it is not compiled into the distribution at all.
+
+### Sharing tools with an Android target
+
+Tools cannot be declared in `commonMain` today: `JvmMcpTool` lives in a `kotlin("jvm")` module and `AndroidMcpTool` in an Android library, so neither is visible from shared code. Both reduce to `suspend (CallToolRequest) -> CallToolResult`, so the workaround is a common interface plus two thin adapters:
+
+```kotlin
+// commonMain (or an intermediate jvmAndAndroidMain source set)
+interface AppTool {
+    val name: String
+    val description: String
+    suspend fun handle(request: CallToolRequest): CallToolResult
+}
+
+// desktopMain
+class DesktopToolAdapter(private val tool: AppTool) : JvmMcpTool {
+    override val name get() = tool.name
+    override val description get() = tool.description
+    override suspend fun handle(request: CallToolRequest) = tool.handle(request)
+}
+
+// androidMain
+class AndroidToolAdapter(private val tool: AppTool) : AndroidMcpTool {
+    override val name get() = tool.name
+    override val description get() = tool.description
+    override suspend fun handle(context: Context, request: CallToolRequest) = tool.handle(request)
+}
+```
+
+The MCP SDK itself is multiplatform, but it publishes no iOS variants — so if your `commonMain` has to compile for iOS, `AppTool` belongs in an intermediate source set shared by the JVM and Android targets rather than in `commonMain`.
+
+### Packaging caveats
+
+The library is debug-only and should not reach a packaged distribution. If you ship it anyway:
+
+- **jlink prunes JDK modules.** Ktor CIO, coroutines, and SLF4J need modules that are dropped from the generated runtime image. Run `./gradlew suggestRuntimeModules` and add what it prints to `nativeDistributions { modules(...) }`.
+- **ProGuard is on for release distributions.** `packageReleaseDistributionForCurrentOS` strips kotlinx.serialization serializers and Ktor's `ServiceLoader` registrations — a failure that appears only in the packaged release build, never in `run`.
+
 ---
 
 ## Security considerations
 
+- The server binds `127.0.0.1` by default (`McpServerConfig.DEFAULT_HOST`). It is reachable from the same machine only — on Android that includes `adb forward`, which connects to the device's loopback. Setting `host = "0.0.0.0"` publishes every registered tool to anyone who can route to the port; do it deliberately or not at all.
 - `McpService` calls `check(applicationInfo.flags and FLAG_DEBUGGABLE != 0)` on start. It will throw on production (non-debuggable) builds — this is intentional and must not be removed.
 - Declare the `<service>` only in `src/debug/AndroidManifest.xml` to ensure it is stripped from release APKs by the build system.
-- `adb forward` is required to reach the server — it is never reachable over the network by default.
+- `McpServerHost` has no debug-build check of its own. On desktop, gate `start()` yourself (see [Compose Multiplatform desktop](#compose-multiplatform-desktop)).
 
 ---
 

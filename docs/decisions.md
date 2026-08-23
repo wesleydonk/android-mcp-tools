@@ -128,6 +128,30 @@ This was inspired by the `kaeawc/android-mcp-sdk` lifecycle config, but implemen
 
 ---
 
+## The server binds `127.0.0.1` by default
+
+**Decision:** `McpServerConfig` carries a `host` field defaulting to `DEFAULT_HOST` (`127.0.0.1`), passed to `embeddedServer(CIO, host = ..., port = ...)`.
+
+**Rationale:** Ktor's default is `0.0.0.0` — every interface. On Android that was already looser than the README claimed ("never reachable over the network by default"); on a JVM desktop process it means an app on a shared network exposes every registered debug tool to anyone who can route to the port. Loopback costs nothing: `adb forward` still works, because adbd connects to the device's own loopback, and a desktop agent runs on the same machine as the server. LAN exposure remains available as a deliberate `host = "0.0.0.0"` opt-in rather than a default.
+
+---
+
+## `McpServerHost.start()` / `stop()` are idempotent, with one shutdown hook per instance
+
+**Decision:** the host guards both calls with a `running` flag under `@Synchronized`, allocates a single hook thread as a field, registers it in `start()`, and deregisters it in `stop()` (inside `runCatching`).
+
+**Rationale:** the original `start()` called `Runtime.addShutdownHook` on every invocation and `stop()` never removed any. For a `main()` that starts once and exits that is invisible, but the Compose Multiplatform desktop use case — a debug-menu toggle wired to `start()` / `stop()` — accumulates a hook per toggle and a second `start()` would attempt a second engine bind on the same port. `removeShutdownHook` throws while shutdown is in progress, which is precisely the case where `stop()` was invoked *by* the hook, so the removal is wrapped rather than guarded by a flag.
+
+---
+
+## `McpServerHost` has no debug-build check
+
+**Decision:** `McpService` crashes on non-debuggable builds; `McpServerHost` deliberately does not attempt an equivalent.
+
+**Rationale:** on Android the runtime can ask whether the installed app is debuggable. The JVM has no such notion — a packaged desktop app is indistinguishable from one launched by Gradle except through the consumer's own conventions (system property, env var, source-set separation). A check invented by the library would either be trivially wrong or forced onto every consumer. The README documents the gating patterns instead, and this asymmetry is called out in both docs so it is not read as an oversight.
+
+---
+
 ## `:mcp-jvm` has no additional dependencies beyond `:mcp-server`
 
 **Decision:** `:mcp-jvm/build.gradle.kts` only declares `api(project(":mcp-server"))`.
