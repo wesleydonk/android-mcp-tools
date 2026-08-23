@@ -15,6 +15,7 @@ class McpServerConfigTest {
 
         assertEquals("android-mcp", config.serverName)
         assertEquals("1.0.0", config.serverVersion)
+        assertEquals(McpServerConfig.DEFAULT_HOST, config.host)
         assertEquals(McpServerConfig.DEFAULT_PORT, config.port)
         assertTrue(config.tools.isEmpty())
     }
@@ -25,13 +26,20 @@ class McpServerConfigTest {
             .apply {
                 serverName = "test-server"
                 serverVersion = "2.0.0"
+                host = "0.0.0.0"
                 port = 9090
             }
             .build()
 
         assertEquals("test-server", config.serverName)
         assertEquals("2.0.0", config.serverVersion)
+        assertEquals("0.0.0.0", config.host)
         assertEquals(9090, config.port)
+    }
+
+    @Test
+    fun `default host is loopback only`() {
+        assertEquals("127.0.0.1", McpServerConfig.DEFAULT_HOST)
     }
 
     @Test

@@ -46,6 +46,9 @@ mcp-jvm/src/main/kotlin/dev/wesleydonk/mcp/jvm/
 - **`McpService` is debug-only** — it crashes at runtime if `Build.TYPE == "user"`. Never remove this check.
 - **`McpService` uses `START_NOT_STICKY`** — intentional. If the system kills the service, the developer re-launches the app.
 - **No global state / singletons** — `McpContextHolder` was explicitly removed. Context flows through `buildConfig(context: Context)` → closed over in lambdas at build time.
+- **`McpServerConfig.host` defaults to `127.0.0.1`** (`DEFAULT_HOST`). Do not change the default to `0.0.0.0` — that publishes every registered tool to the local network. `adb forward` is unaffected by the loopback bind.
+- **`McpServerHost.start()`/`stop()` are idempotent** and register exactly one shutdown hook per instance (added on start, removed on stop). A desktop UI toggle relies on this.
+- **`McpServerHost` has no debug-build check** — unlike `McpService`. Deliberate: the JVM has no `Build.TYPE`. Consumers gate `start()` themselves.
 
 ## How to connect an agent
 
@@ -61,7 +64,9 @@ adb forward tcp:8383 tcp:8383
 }
 ```
 
-Default port is `8383` (`McpServerConfig.DEFAULT_PORT`).
+Default port is `8383` (`McpServerConfig.DEFAULT_PORT`), default host `127.0.0.1` (`McpServerConfig.DEFAULT_HOST`).
+
+On JVM desktop (including Compose Multiplatform desktop targets) skip step 2 — the agent and the server share a machine. See the Compose Multiplatform section of `README.md` for the `application { }` wiring, and note that tools cannot be declared in `commonMain` today: `:mcp-server` is `kotlin("jvm")`, so a CMP app sharing tools between its android and desktop targets needs a project-local common interface plus per-target adapters.
 
 ## DI integration patterns
 
@@ -125,4 +130,5 @@ fun main() {
 - [ ] Add an Android instrumented smoke test: start `McpService`, curl the `/mcp` endpoint via adb
 - [ ] Consider adding more built-in tools beyond `LogcatTool` (e.g. `AppInfoTool`, `SharedPreferencesTool`)
 - [ ] Publish `:mcp-android` and `:mcp-jvm` to Maven (GitHub Packages or MavenCentral)
+- [ ] Consider converting `:mcp-server` to `kotlin("multiplatform")` (`jvm()` + `androidTarget()`) so `McpTool`/`McpServerConfig` are usable from `commonMain` in Compose Multiplatform apps
 - [ ] Add a `sample/` manifest debug variant so the sample builds without uncommenting the `@AndroidEntryPoint` blocks

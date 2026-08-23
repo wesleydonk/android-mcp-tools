@@ -14,7 +14,7 @@ class McpServerRunner(private val config: McpServerConfig) {
     private var engine: EmbeddedServer<*, *>? = null
 
     fun start() {
-        engine = embeddedServer(CIO, port = config.port) {
+        engine = embeddedServer(CIO, host = config.host, port = config.port) {
             mcpStreamableHttp {
                 buildServer()
             }

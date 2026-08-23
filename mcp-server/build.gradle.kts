@@ -26,6 +26,7 @@ dependencies {
     testImplementation(libs.mcp.sdk.testing)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
+    testImplementation(libs.ktor.client.cio)
 }
 
 publishing {
